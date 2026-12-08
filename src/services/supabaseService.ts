@@ -927,6 +927,17 @@ export async function resolveAlert(id: string): Promise<void> {
 // SETTINGS OPERATIONS
 // =====================================================
 
+export const DEFAULT_DEPARTMENTS = [
+    "Business Development",
+    "Customer Experience",
+    "Ecommerce",
+    "Finance & Accounts",
+    "Brand & Design",
+    "Operations",
+    "Technology",
+    "Management",
+];
+
 const DEFAULT_SETTINGS = {
     orgName: "School Style Supplies Pvt. Ltd. (KOTU)",
     tagPrefix: "AST-",
@@ -939,6 +950,7 @@ const DEFAULT_SETTINGS = {
         emailDigest: true
     },
     categories: ["Laptops", "Desktops", "Phones", "Tablets", "Monitors", "Accessories"],
+    departments: DEFAULT_DEPARTMENTS,
     roles: [
         { name: "Super Admin", description: "Full access to all features" },
         { name: "IT Admin", description: "Manage assets, assignments, and reports" },
@@ -958,7 +970,9 @@ export async function getSettings(): Promise<AppSettings> {
         .maybeSingle(); // maybeSingle returns null instead of error for 0 rows
 
     if (error) throw error;
-    return data?.config || DEFAULT_SETTINGS;
+    if (!data?.config) return DEFAULT_SETTINGS;
+    // Rows saved before departments were configurable have no list yet.
+    return { ...data.config, departments: data.config.departments ?? DEFAULT_DEPARTMENTS };
 }
 
 export async function updateSettings(config: AppSettings): Promise<AppSettings> {

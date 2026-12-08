@@ -17,20 +17,8 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { useBulkUpdateEmployees } from '@/hooks/useSupabaseData';
+import { useBulkUpdateEmployees, useDepartments } from '@/hooks/useSupabaseData';
 import { useToast } from '@/hooks/use-toast';
-
-// Same fixed department list used by EditEmployeeDialog / AddEmployeeDialog.
-const DEPARTMENTS = [
-    'Business Development',
-    'Customer Experience',
-    'Ecommerce',
-    'Finance & Accounts',
-    'Brand & Design',
-    'Operations',
-    'Technology',
-    'Management',
-];
 
 interface BulkChangeDepartmentDialogProps {
     employeeIds: string[];
@@ -42,6 +30,7 @@ interface BulkChangeDepartmentDialogProps {
 export function BulkChangeDepartmentDialog({ employeeIds, open, onOpenChange, onDone }: BulkChangeDepartmentDialogProps) {
     const { toast } = useToast();
     const bulkUpdateEmployees = useBulkUpdateEmployees();
+    const departments = useDepartments();
     const [department, setDepartment] = useState('');
 
     useEffect(() => {
@@ -92,7 +81,7 @@ export function BulkChangeDepartmentDialog({ employeeIds, open, onOpenChange, on
                             <SelectValue placeholder="Select department" />
                         </SelectTrigger>
                         <SelectContent>
-                            {DEPARTMENTS.map((dept) => (
+                            {departments.map((dept) => (
                                 <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                             ))}
                         </SelectContent>

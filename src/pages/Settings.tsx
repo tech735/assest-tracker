@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bell, Layers, Plus, Settings as SettingsIcon, ShieldCheck, Tag, X, type LucideIcon } from 'lucide-react';
+import { Bell, Building2, Layers, Plus, Settings as SettingsIcon, ShieldCheck, Tag, X, type LucideIcon } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useSettings, useUpdateSettings } from '@/hooks/useSupabaseData';
 import { useToast } from '@/hooks/use-toast';
@@ -15,13 +15,14 @@ import { AccessSettings } from '@/components/settings/AccessSettings';
 import { useAccess } from '@/hooks/useCollab';
 import { cn } from '@/lib/utils';
 
-type Section = 'general' | 'categories' | 'tags' | 'notifications' | 'access';
+type Section = 'general' | 'categories' | 'departments' | 'tags' | 'notifications' | 'access';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Config = any;
 
 const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'general', label: 'General', icon: SettingsIcon },
   { id: 'categories', label: 'Categories', icon: Layers },
+  { id: 'departments', label: 'Departments', icon: Building2 },
   { id: 'tags', label: 'Asset tags & labels', icon: Tag },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'access', label: 'Roles & permissions', icon: ShieldCheck },
@@ -49,6 +50,7 @@ export default function Settings() {
   const readOnly = !can('settings.manage');
   const [config, setConfig] = useState<Config>(null);
   const [newCategory, setNewCategory] = useState('');
+  const [newDepartment, setNewDepartment] = useState('');
 
   useEffect(() => {
     if (settings) setConfig(settings);
@@ -78,6 +80,16 @@ export default function Settings() {
     }
     set({ categories: [...(config.categories || []), c] });
     setNewCategory('');
+  };
+  const addDepartment = () => {
+    const d = newDepartment.trim();
+    if (!d) return;
+    if ((config.departments || []).some((x: string) => x.toLowerCase() === d.toLowerCase())) {
+      toast({ title: 'That department already exists', variant: 'destructive' });
+      return;
+    }
+    set({ departments: [...(config.departments || []), d] });
+    setNewDepartment('');
   };
 
   return (
@@ -138,6 +150,31 @@ export default function Settings() {
                   <Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="e.g. Printers" />
                   <Button type="submit" variant="secondary"><Plus /> Add</Button>
                 </form>
+              </div>
+            </Row>
+          )}
+
+          {section === 'departments' && (
+            <Row label="Departments" hint="Available when adding or editing people. Removing one doesn’t change existing people.">
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {(config.departments || []).map((d: string) => (
+                    <span key={d} className="inline-flex items-center gap-1.5 rounded-full border bg-subtle py-1 pl-3 pr-1.5 text-[13px]">
+                      {d}
+                      {!readOnly && (
+                        <button onClick={() => set({ departments: config.departments.filter((x: string) => x !== d) })} className="rounded-full p-0.5 text-faint hover:bg-muted hover:text-foreground" aria-label={`Remove ${d}`}>
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {!readOnly && (
+                  <form onSubmit={(e) => { e.preventDefault(); addDepartment(); }} className="flex gap-2">
+                    <Input value={newDepartment} onChange={(e) => setNewDepartment(e.target.value)} placeholder="e.g. Human Resources" />
+                    <Button type="submit" variant="secondary"><Plus /> Add</Button>
+                  </form>
+                )}
               </div>
             </Row>
           )}
