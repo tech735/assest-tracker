@@ -14,6 +14,8 @@ const cloneOf = (asset: Asset): Asset =>
   ({
     ...asset,
     name: `${asset.name} (Copy)`,
+    // Tag and serial are unique: blank the tag so the DB trigger issues a fresh one.
+    assetTag: '',
     serialNumber: '',
     status: 'available' as AssetStatus,
     assignedTo: undefined,
@@ -32,6 +34,8 @@ export function useAssetActions() {
   const open = React.useCallback((action: AssetAction, asset: Asset) => setState({ action, asset }), []);
   const close = (o: boolean) => !o && setState(null);
   const is = (a: AssetAction) => state?.action === a;
+  // Stable across re-renders, or AddAssetDialog's reset effect wipes what the user typed.
+  const clone = React.useMemo(() => (state?.action === 'clone' ? cloneOf(state.asset) : undefined), [state]);
 
   const dialogs = state ? (
     <>
@@ -41,7 +45,7 @@ export function useAssetActions() {
       {is('return') && <ReturnAssetDialog assetId={state.asset.id} open onOpenChange={close} />}
       {is('repair') && <RepairAssetDialog asset={state.asset} open onOpenChange={close} />}
       {is('lost') && <LostAssetDialog asset={state.asset} open onOpenChange={close} />}
-      {is('clone') && <AddAssetDialog asset={cloneOf(state.asset)} open onOpenChange={close} showTrigger={false} />}
+      {clone && <AddAssetDialog asset={clone} open onOpenChange={close} showTrigger={false} />}
     </>
   ) : null;
 
