@@ -373,6 +373,16 @@ export function useSettings() {
     });
 }
 
+/**
+ * Departments offered when adding or editing people, managed in Settings → Departments.
+ * Pass the value already on a record so it stays selectable even if it was removed from the list.
+ */
+export function useDepartments(current?: string) {
+    const { data: settings } = useSettings();
+    const list: string[] = settings?.departments ?? supabaseService.DEFAULT_DEPARTMENTS;
+    return current && !list.includes(current) ? [...list, current] : list;
+}
+
 export function useUpdateSettings() {
     const queryClient = useQueryClient();
 

@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useUpdateEmployee, useLocations } from '@/hooks/useSupabaseData';
+import { useUpdateEmployee, useLocations, useDepartments } from '@/hooks/useSupabaseData';
 import { useToast } from '@/hooks/use-toast';
 import { Employee } from '@/types/asset';
 
@@ -53,6 +53,7 @@ export function EditEmployeeDialog({ employee, open, onOpenChange }: EditEmploye
     const { toast } = useToast();
     const updateEmployee = useUpdateEmployee();
     const { data: locations = [] } = useLocations();
+    const departments = useDepartments(employee.department);
 
     const form = useForm<EmployeeFormValues>({
         resolver: zodResolver(employeeSchema),
@@ -159,14 +160,9 @@ export function EditEmployeeDialog({ employee, open, onOpenChange }: EditEmploye
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
-                                                <SelectItem value="Business Development">Business Development</SelectItem>
-                                                <SelectItem value="Customer Experience">Customer Experience</SelectItem>
-                                                <SelectItem value="Ecommerce">Ecommerce</SelectItem>
-                                                <SelectItem value="Finance & Accounts">Finance & Accounts</SelectItem>
-                                                <SelectItem value="Brand & Design">Brand & Design</SelectItem>
-                                                <SelectItem value="Operations">Operations</SelectItem>
-                                                <SelectItem value="Technology">Technology</SelectItem>
-                                                <SelectItem value="Management">Management</SelectItem>
+                                                {departments.map((dept) => (
+                                                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
                                         <FormMessage />
