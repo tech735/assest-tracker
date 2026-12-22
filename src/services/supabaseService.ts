@@ -280,7 +280,15 @@ export async function createAsset(asset: Omit<Asset, 'id' | 'createdAt' | 'updat
         .select()
         .single();
 
-    if (error) throw error;
+    if (error) {
+        // Unique-constraint hits (23505) become a message the user can act on.
+        if (error.code === '23505') {
+            throw new Error(error.message.includes('serial_number')
+                ? 'An asset with this serial number already exists.'
+                : 'An asset with this asset tag already exists.');
+        }
+        throw error;
+    }
     const created = mapAsset(data);
     if (asset.purchaseCost != null || asset.repairCost != null) {
         await saveAssetCosts(created.id, { purchaseCost: asset.purchaseCost, repairCost: asset.repairCost });

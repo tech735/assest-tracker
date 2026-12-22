@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bell, Building2, Layers, Plus, Settings as SettingsIcon, ShieldCheck, Tag, X, type LucideIcon } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { useSettings, useUpdateSettings } from '@/hooks/useSupabaseData';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -14,6 +13,7 @@ import { titleCase } from '@/lib/assetMeta';
 import { AccessSettings } from '@/components/settings/AccessSettings';
 import { useAccess } from '@/hooks/useCollab';
 import { cn } from '@/lib/utils';
+import { LabelPreview } from '@/components/assets/LabelDialog';
 
 type Section = 'general' | 'categories' | 'departments' | 'tags' | 'notifications' | 'access';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -184,15 +184,11 @@ export default function Settings() {
               <Row label="Asset tag prefix" hint="New assets are numbered automatically, e.g. AST-1249.">
                 <Input value={config.tagPrefix || ''} onChange={(e) => set({ tagPrefix: e.target.value })} className="font-mono" />
               </Row>
-              <Row label="Label preview" hint="Printed from any asset page. The QR code opens the asset so anyone can check it in or out.">
-                <div className="flex items-center gap-4 rounded-lg border-2 border-foreground p-4">
-                  <QRCodeSVG value={`${window.location.origin}/assets/example`} size={72} marginSize={0} />
-                  <div>
-                    <p className="font-mono text-lg font-semibold">{config.tagPrefix || 'AST-'}1249</p>
-                    <p className="text-sm font-medium">MacBook Air 13" M3</p>
-                    <p className="text-[10px]">Property of {config.orgName || 'KOTU'}</p>
-                  </div>
-                </div>
+              <Row label="Label preview" hint="50 × 25 mm thermal label, shown enlarged. Print from any asset page, or select assets and use Print labels. The QR code opens the asset.">
+                <LabelPreview
+                  asset={{ id: 'example', assetTag: `${config.tagPrefix || 'AST-'}1249`, name: 'MacBook Air 13" M3', serialNumber: 'C02XK1ABJG5J' }}
+                  org={config.orgName || 'KOTU'}
+                />
               </Row>
             </>
           )}

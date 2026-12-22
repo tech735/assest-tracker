@@ -10,6 +10,7 @@ import {
   Package,
   PackagePlus,
   Plus,
+  Printer,
   Receipt,
   SlidersHorizontal,
   Tag,
@@ -44,6 +45,7 @@ import { BulkChangeLocationDialog } from '@/components/assets/BulkChangeLocation
 import { BulkAmcUpdateDialog } from '@/components/assets/BulkAmcUpdateDialog';
 import { BulkUpdateCategoryDialog } from '@/components/assets/BulkUpdateCategoryDialog';
 import { BulkDeleteAssetsDialog } from '@/components/assets/BulkDeleteAssetsDialog';
+import { LabelsDialog } from '@/components/assets/LabelDialog';
 import { BulkInvoiceDialog } from '@/components/purchases/BulkInvoiceDialog';
 import { amcExpiring, coverage, displayLocation, formatDate, STATUS_META, STATUS_ORDER, titleCase } from '@/lib/assetMeta';
 import { exportToCSV } from '@/lib/exportUtils';
@@ -98,7 +100,7 @@ export default function Assets() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [quickView, setQuickView] = useState<Asset | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [bulk, setBulk] = useState<null | 'assign' | 'status' | 'location' | 'amc' | 'category' | 'invoice' | 'delete'>(null);
+  const [bulk, setBulk] = useState<null | 'assign' | 'status' | 'location' | 'amc' | 'category' | 'invoice' | 'delete' | 'labels'>(null);
   const [cols, setCols] = useState<Record<Col, boolean>>(() => {
     try {
       return { tag: true, location: true, assignee: true, condition: false, coverage: true, ...JSON.parse(localStorage.getItem('assetColumns') || '{}') };
@@ -504,6 +506,7 @@ export default function Assets() {
           ...(can('assets.checkout') ? [{ label: 'Check out', icon: ArrowLeftRight, onClick: () => setBulk('assign') }] : []),
           ...(can('assets.edit') ? [{ label: 'Move', icon: MapPin, onClick: () => setBulk('location') }, { label: 'Change status', icon: Tag, onClick: () => setBulk('status') }] : []),
           ...(can('maintenance.manage') ? [{ label: 'AMC', icon: Wrench, onClick: () => setBulk('amc') }] : []),
+          ...(can('assets.edit') ? [{ label: 'Print labels', icon: Printer, onClick: () => setBulk('labels') }] : []),
           { label: 'Export', icon: Download, onClick: () => exportToCSV(assets.filter((a) => selected.has(a.id)), 'assets_selected') },
         ]}
         overflow={
@@ -543,6 +546,7 @@ export default function Assets() {
       <BulkUpdateCategoryDialog assetIds={ids} open={bulk === 'category'} onOpenChange={(o) => !o && setBulk(null)} onDone={() => setSelected(new Set())} />
       <BulkInvoiceDialog assetIds={ids} open={bulk === 'invoice'} onOpenChange={(o) => !o && setBulk(null)} onDone={() => setSelected(new Set())} />
       <BulkDeleteAssetsDialog assetIds={ids} open={bulk === 'delete'} onOpenChange={(o) => !o && setBulk(null)} onDone={() => setSelected(new Set())} />
+      {bulk === 'labels' && <LabelsDialog assets={assets.filter((a) => selected.has(a.id))} open onOpenChange={(o) => !o && setBulk(null)} />}
     </div>
   );
 }
