@@ -10,6 +10,7 @@ import {
   MapPin,
   MoreHorizontal,
   Package,
+  PackagePlus,
   Receipt,
   PanelLeft,
   Plus,
@@ -93,6 +94,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Inventory',
     items: [
       { to: '/assets', label: 'Assets', short: 'Assets', icon: Package, countKey: 'assets', perm: 'assets.view' },
+      // The page itself also requires assets.edit, so hide the link from everyone else.
+      { to: '/assets/receive', label: 'Receive delivery', short: 'Receive', icon: PackagePlus, perm: 'assets.edit' },
       { to: '/purchases', label: 'Purchases', short: 'Purchases', icon: Receipt, perm: 'assets.view' },
       { to: '/maintenance', label: 'Maintenance', short: 'Maintain', icon: Wrench, countKey: 'maintenance', perm: 'maintenance.view' },
       { to: '/audits', label: 'Audits', short: 'Audits', icon: ClipboardCheck, perm: 'audits.view' },
@@ -127,7 +130,12 @@ const ROLE_LABELS: Record<string, string> = {
   VIEWER: 'Viewer',
 };
 
-const isActive = (pathname: string, to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+// Nav entries whose path sits under another entry's (Receive delivery under Assets): on them, only
+// the more specific entry is highlighted.
+const NESTED_NAV = ['/assets/receive'];
+const under = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
+const isActive = (pathname: string, to: string) =>
+  to === '/' ? pathname === '/' : under(pathname, to) && !NESTED_NAV.some((n) => n !== to && n.startsWith(`${to}/`) && under(pathname, n));
 
 /* ------------------------------------------------------------------ */
 /* Current user (display overrides kept from the previous layout)       */
@@ -406,7 +414,7 @@ function MobileTabBar({ onScan, onMore, alertCount }: { onScan: () => void; onMo
   const staff = can('assets.view');
   // Staff: Home, Assets, Scan, Alerts. Everyone else (e.g. viewers): My assets, People, Locations.
   const direct = staff ? ['/', '/assets', '/notifications'] : ['/me', '/people', '/locations'];
-  const moreActive = ['/maintenance', '/audits', '/people', '/locations', '/reports', '/settings', '/me', '/sign'].some((p) => pathname.startsWith(p) && !direct.includes(p));
+  const moreActive = ['/assets/receive', '/purchases', '/maintenance', '/audits', '/people', '/locations', '/reports', '/settings', '/me', '/sign'].some((p) => pathname.startsWith(p) && !direct.includes(p));
   const tab = (to: string, label: string, Icon: LucideIcon, badge?: number) => {
     const active = isActive(pathname, to);
     return (
@@ -467,6 +475,7 @@ function MoreSheet({ open, onOpenChange, profile, onEditProfile, onShortcuts }: 
     {
       title: 'Operations',
       items: [
+        { icon: PackagePlus, label: 'Receive delivery', to: '/assets/receive', perm: 'assets.edit' },
         { icon: Receipt, label: 'Purchases', to: '/purchases', perm: 'assets.view' },
         { icon: Wrench, label: 'Maintenance & AMC', to: '/maintenance', meta: counts.maintenance ? String(counts.maintenance) : undefined, perm: 'maintenance.view' },
         { icon: ClipboardCheck, label: 'Audits', to: '/audits', perm: 'audits.view' },
@@ -565,6 +574,11 @@ function TopBar({ onPalette, onScan, alertCount }: { onPalette: () => void; onSc
           {can('assets.edit') && (
             <DropdownMenuItem onSelect={() => navigate('/assets/new')}>
               <Package /> Add asset <span className="ml-auto text-xs text-faint">N</span>
+            </DropdownMenuItem>
+          )}
+          {can('assets.edit') && (
+            <DropdownMenuItem onSelect={() => navigate('/assets/receive')}>
+              <PackagePlus /> Receive delivery
             </DropdownMenuItem>
           )}
           {can('assets.checkout') && (

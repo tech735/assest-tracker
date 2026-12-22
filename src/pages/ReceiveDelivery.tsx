@@ -69,6 +69,9 @@ export default function ReceiveDelivery() {
   const [locationId, setLocationId] = useState('');
   const [warrantyMonths, setWarrantyMonths] = useState('12');
   const [gst, setGst] = useState('18');
+  const [hasAmc, setHasAmc] = useState(false);
+  const [amcStart, setAmcStart] = useState('');
+  const [amcEnd, setAmcEnd] = useState('');
   const [notes, setNotes] = useState('');
   const [file, setFile] = useState<File | null>(null);
   // Items and serials
@@ -107,7 +110,9 @@ export default function ReceiveDelivery() {
     ? invoices.find((i) => i.vendor.trim().toLowerCase() === vendor.trim().toLowerCase() && i.invoiceNumber?.trim().toLowerCase() === invoiceNumber.trim().toLowerCase())
     : undefined;
 
-  const detailsOk = !!vendor.trim() && !!invoiceDate && !!location && !duplicateInvoice;
+  // yyyy-MM-dd strings compare correctly as text.
+  const amcProblem = !hasAmc ? null : !amcStart || !amcEnd ? 'Add the AMC start and end dates' : amcEnd < amcStart ? 'AMC end must be after the start' : null;
+  const detailsOk = !!vendor.trim() && !!invoiceDate && !!location && !duplicateInvoice && !amcProblem;
   const lineProblem = (l: Line) =>
     !l.category ? 'Pick a type' : !l.model.trim() ? 'Enter the model' : qtyOf(l) < 1 ? 'Quantity of at least 1' : priceOf(l) != null && (Number.isNaN(priceOf(l)) || priceOf(l)! < 0) ? 'Check the price' : null;
   const itemsOk = lines.length > 0 && lines.every((l) => !lineProblem(l));
@@ -175,6 +180,8 @@ export default function ReceiveDelivery() {
           vendor: inv.vendor,
           warrantyStart: warrantyEnd ? inv.invoiceDate : undefined,
           warrantyEnd,
+          amcStartDate: hasAmc ? amcStart : undefined,
+          amcEndDate: hasAmc ? amcEnd : undefined,
           purchaseInvoiceId: inv.id,
         });
         return { unit, asset };
@@ -236,6 +243,9 @@ export default function ReceiveDelivery() {
     setStep('details');
     setTried(false);
     setInvoiceNumber('');
+    setHasAmc(false);
+    setAmcStart('');
+    setAmcEnd('');
     setNotes('');
     setFile(null);
     setLines([newLine()]);
@@ -370,6 +380,34 @@ export default function ReceiveDelivery() {
               <Input id="d-gst" inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value.replace(/[^\d.]/g, ''))} placeholder="18" />
             </div>
           </div>
+          <div className="mt-4 rounded-xl border px-3.5 py-3">
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-sm font-medium">Covered by an AMC</span>
+                <span className="block text-xs text-muted-foreground">Applies to every item in this delivery · reminders go out at 30, 15 and 7 days</span>
+              </span>
+              <Switch
+                checked={hasAmc}
+                onCheckedChange={(on) => {
+                  setHasAmc(on);
+                  if (on && !amcStart) setAmcStart(invoiceDate);
+                }}
+              />
+            </label>
+            {hasAmc && (
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label>AMC start</Label>
+                  <DatePicker value={amcStart} onChange={setAmcStart} className="h-[38px] w-full" />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label>AMC end</Label>
+                  <DatePicker value={amcEnd} onChange={setAmcEnd} className="h-[38px] w-full" />
+                </div>
+                {tried && amcProblem && <p className="text-xs text-destructive-strong sm:col-span-2">{amcProblem}</p>}
+              </div>
+            )}
+          </div>
           <div className="mt-4 grid gap-1.5">
             <Label htmlFor="d-notes">Notes</Label>
             <Textarea id="d-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="PO number, delivery challan, who received it…" />
@@ -480,7 +518,7 @@ export default function ReceiveDelivery() {
             </Button>
           )}
           <p className="mr-auto truncate text-[13px] text-muted-foreground">
-            {step === 'details' && (tried && !detailsOk ? <span className="text-destructive-strong"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Fill in vendor, date and location</span> : 'Step 1 of 3')}
+            {step === 'details' && (tried && !detailsOk ? <span className="text-destructive-strong"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />{amcProblem && vendor.trim() && location ? amcProblem : 'Fill in vendor, date and location'}</span> : 'Step 1 of 3')}
             {step === 'items' && (tried && !itemsOk ? <span className="text-destructive-strong"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Fix the highlighted products</span> : `${units} unit${units === 1 ? '' : 's'}`)}
             {step === 'serials' && (tried && !serialsOk ? <span className="text-destructive-strong"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Every unit needs a unique, new serial</span> : `${filled} of ${serialUnits.length} scanned`)}
           </p>
